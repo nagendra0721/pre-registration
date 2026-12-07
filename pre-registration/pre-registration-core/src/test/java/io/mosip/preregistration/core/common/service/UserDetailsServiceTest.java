@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertIterableEquals;
 
@@ -283,6 +284,28 @@ public class UserDetailsServiceTest {
         when(userDetailsRepository.findByIdentifierHash(any())).thenReturn(Optional.empty());
 
         assertFalse(userDetailsService.matchesUser("TestUser", "AnotherUser", true));
+    }
+
+    @Test
+    public void matchesUserReturnsFalseWhenStoredUserCannotBeResolved() {
+        UserDetails caller = storedUser(UUID.randomUUID());
+        when(userDetailsRepository.findByIdentifierHash(any()))
+                .thenReturn(Optional.of(caller), Optional.empty());
+        when(cryptoUtil.encrypt(any(), any())).thenReturn(null);
+
+        assertFalse(userDetailsService.matchesUser("TestUser", "LegacyOwner", true));
+        verify(cryptoUtil).encrypt(any(), any());
+        verifyNoInteractions(userDetailsTxHelper);
+    }
+
+    @Test
+    public void getOrCreateInternalUserIdRethrowsRepositoryUserLookupException() {
+        UserLookupException failure = new UserLookupException(
+                "PRG_CORE_REQ_024", "lookup failed", new RuntimeException("database error"));
+        when(userDetailsRepository.findByIdentifierHash(any())).thenThrow(failure);
+
+        assertSame(failure, assertThrows(UserLookupException.class,
+                () -> userDetailsService.getOrCreateInternalUserId("TestUser")));
     }
 
     @Test

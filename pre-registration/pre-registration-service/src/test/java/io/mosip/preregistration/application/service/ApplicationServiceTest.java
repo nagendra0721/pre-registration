@@ -414,6 +414,18 @@ public class ApplicationServiceTest {
 	}
 
 	@Test
+	public void getAllApplicationsForUserForBookingTypeWithoutLookupIds() {
+		Mockito.when(userDetailsService.getUserLookupIds(Mockito.any(), Mockito.anyBoolean()))
+				.thenReturn(List.of());
+
+		MainResponseDTO<ApplicationsListDTO> response = applicationService
+				.getAllApplicationsForUserForBookingType(BookingTypeCodes.NEW_PREREGISTRATION.toString());
+
+		Assert.assertTrue(response.getResponse().getAllApplications().isEmpty());
+		Mockito.verifyNoInteractions(applicationRepository);
+	}
+
+	@Test
 	public void deleteLostOrUpdateApplicationSuccessTest() {
 		String applicationId = "12345";
 		ApplicationEntity applicationEntity = new ApplicationEntity();
