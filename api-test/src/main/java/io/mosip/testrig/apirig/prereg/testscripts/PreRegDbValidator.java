@@ -104,7 +104,10 @@ public class PreRegDbValidator extends PreRegUtil implements ITest {
 		if ("actuatorProperty".equals(check)) {
 			String url = getActuatorEnvUrl();
 			GlobalMethods.reportRequest(null, input.toString(), url);
-			result.put("value", readActuatorProperty(url, input.getString("key")));
+			String value = readActuatorProperty(url, input.getString("key"));
+			boolean configured = "true".equalsIgnoreCase(value) || "false".equalsIgnoreCase(value);
+			result.put("value", configured ? String.valueOf(Boolean.parseBoolean(value)) : value);
+			result.put("configured", String.valueOf(configured));
 		} else if ("mailbox".equals(check)) {
 			if (PreRegUtil.usePreConfiguredOtp()) {
 				throw new SkipException("Mailbox check needs the mock SMTP listener (usePreConfiguredOtp=false)");

@@ -20,6 +20,7 @@ import java.util.UUID;
 import jakarta.annotation.PostConstruct;
 
 import org.apache.commons.lang3.exception.ExceptionUtils;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
@@ -92,11 +93,11 @@ public class AuditLogUtil {
 	 */
 	private ObjectMapper objectMapper;
 
-	@Autowired
 	/**
-	 * Resolves login identifiers to the canonical UUID stored on user_details.
+	 * Resolves login identifiers when the user details service is available.
 	 */
-	private UserDetailsService userDetailsService;
+	@Autowired
+	private ObjectProvider<UserDetailsService> userDetailsServiceProvider;
 
 	@Value("${audit.url}")
 	/**
@@ -331,6 +332,10 @@ public class AuditLogUtil {
 				|| AuditLogVariables.SYSTEM.toString().equals(sessionUser)
 				|| GenericUtil.isUuid(sessionUser)) {
 			return sessionUser;
+		}
+		UserDetailsService userDetailsService = userDetailsServiceProvider.getIfAvailable();
+		if (userDetailsService == null) {
+			return GenericUtil.maskIdentifier(sessionUser);
 		}
 		try {
 			String canonicalUserId = userDetailsService.getOrCreateInternalUserId(sessionUser);

@@ -2,7 +2,7 @@ PiiEnvironment:
   Prereg_PiiEnvironment_CompatFlag_MatchesTestrig:
     endPoint: '/preregistration/v1/actuator/env'
     uniqueIdentifier: TC_prereg_PiiEnvironment_01
-    description: Validate that the environment compatibility flag matches piiBackwardCompatibility
+    description: Validate that the environment compatibility flag is configured and matches the value used by the test rig
     role: batch
     restMethod: get
     input: '{
@@ -10,7 +10,8 @@ PiiEnvironment:
       "key": "mosip.prereg.pii.backward.compatibility"
     }'
     output: '{
-      "value": "$PIIBACKWARDCOMPATIBILITY$"
+      "value": "$PIIBACKWARDCOMPATIBILITY$",
+      "configured": "true"
     }'
 
   Prereg_PiiNotificationDelivery_RecoveredAddress:

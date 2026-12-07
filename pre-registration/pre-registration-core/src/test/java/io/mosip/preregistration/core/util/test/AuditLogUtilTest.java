@@ -10,6 +10,7 @@ import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -18,6 +19,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.TestContext;
 import org.springframework.test.context.junit4.SpringRunner;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -131,6 +133,20 @@ public class AuditLogUtilTest {
 		auditLogUtilSpy.saveAuditDetails(auditRequestDto);
 		assertEquals(canonical, auditRequestDto.getSessionUserId());
 		assertEquals(canonical, auditRequestDto.getSessionUserName());
+	}
+
+	@Test
+	public void saveAuditDetailsMasksLoginIdWithoutUserDetailsService() {
+		ReflectionTestUtils.setField(auditLogUtilSpy, "userDetailsServiceProvider",
+				new DefaultListableBeanFactory().getBeanProvider(UserDetailsService.class));
+		auditRequestDto.setSessionUserId("resident@example.com");
+		auditRequestDto.setSessionUserName("resident@example.com");
+		Mockito.doReturn(true).when(auditLogUtilSpy).callAuditManager(Mockito.any());
+
+		auditLogUtilSpy.saveAuditDetails(auditRequestDto);
+
+		assertEquals("r***@example.com", auditRequestDto.getSessionUserId());
+		assertEquals("r***@example.com", auditRequestDto.getSessionUserName());
 	}
 
 	@Test(expected = HttpServerErrorException.class)

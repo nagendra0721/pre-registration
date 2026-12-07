@@ -108,6 +108,12 @@ The script:
 
 Use this for a deployed MOSIP env (not localhost). Edit **server** properties; do **not** use `run-local-smoke.*` or `prereg-local.properties`.
 
+The rig reads `mosip.prereg.pii.backward.compatibility` from
+`/preregistration/v1/actuator/env` on the internal gateway to select the
+`PiiCompatOn` or `PiiCompatOff` cases. It falls back to `true` if the value
+is unavailable. The PII environment check expects an explicit `true` or
+`false`.
+
 ### Step A — Fill server properties
 
 Edit `api-test/src/main/resources/config/prereg.properties`:
@@ -141,11 +147,13 @@ java -Dmodules=prereg \
   -jar apitest-prereg-*-jar-with-dependencies.jar
 ```
 
-Windows:
+Windows PowerShell:
 
-```bat
-cd api-test\target
-java -Dmodules=prereg -Denv.user=api-internal.<env> -Denv.endpoint=https://api-internal.<env>.mosip.net -Denv.testLevel=smokeAndRegression -jar apitest-prereg-1.4.1-SNAPSHOT-jar-with-dependencies.jar
+```powershell
+Set-Location api-test/target
+$jar = Get-ChildItem apitest-prereg-*-jar-with-dependencies.jar |
+  Sort-Object LastWriteTime -Descending | Select-Object -First 1
+java -Dmodules=prereg -Denv.user=api-internal.<env> -Denv.endpoint=https://api-internal.<env>.mosip.net -Denv.testLevel=smokeAndRegression -jar $jar.FullName
 ```
 
 | Flag | Server example | Meaning |

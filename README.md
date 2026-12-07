@@ -109,6 +109,10 @@ Required:
 - `mosip.prereg.client.secret` (env)
 - `mosip.kernel.authmanager.url` / `mosip.kernel.prereg-application.url`
 
+`mosip.prereg.pii.backward.compatibility` defaults to `true`. In this mode,
+pre-registration can match legacy records owned by a raw login identifier.
+Set the property explicitly in environments that run the PII API tests.
+
 A key that used to differ per JVM now has **one** value in this process.
 
 ## Helm / deploy

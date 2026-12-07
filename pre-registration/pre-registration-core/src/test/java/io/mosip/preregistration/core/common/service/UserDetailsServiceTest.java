@@ -210,6 +210,16 @@ public class UserDetailsServiceTest {
     }
 
     @Test
+    public void testDirectLookupLowerCasesUppercaseUuid() {
+        String uppercaseUuid = "ABCD1234-ABCD-1234-ABCD-1234567890AB";
+        String canonicalUuid = "abcd1234-abcd-1234-abcd-1234567890ab";
+
+        assertEquals(canonicalUuid, userDetailsService.getOrCreateInternalUserId(uppercaseUuid));
+        assertEquals(canonicalUuid, userDetailsService.findExistingUserId(uppercaseUuid));
+        verifyNoInteractions(userDetailsRepository);
+    }
+
+    @Test
     public void testGetOrCreateInternalUserIdTrimsCanonicalUuid() {
         String canonicalUuid = UUID.randomUUID().toString();
 
@@ -291,6 +301,21 @@ public class UserDetailsServiceTest {
         when(userDetailsRepository.findByIdentifierHash(any())).thenReturn(Optional.of(mapped));
 
         assertEquals(mapped.getUserId().toString(), userDetailsService.findExistingUserId("TestUser"));
+    }
+
+    @Test
+    public void findExistingUserIdDoesNotRegisterUnknownIdentifier() {
+        when(userDetailsRepository.findByIdentifierHash(any())).thenReturn(Optional.empty());
+
+        assertNull(userDetailsService.findExistingUserId("TestUser"));
+        verifyNoInteractions(cryptoUtil, userDetailsTxHelper);
+    }
+
+    @Test
+    public void getUserLookupIdsOmitsLegacyIdWhenLookupFailsAndCompatibilityIsDisabled() {
+        when(userDetailsRepository.findByIdentifierHash(any())).thenThrow(new RuntimeException("db"));
+
+        assertTrue(userDetailsService.getUserLookupIds("TestUser", false).isEmpty());
     }
 
     @Test

@@ -68,7 +68,7 @@
 		<!-- hibernate -->
 		<org.hibernate-core.version>5.3.20.Final</org.hibernate-core.version>
 
-		<fileName>apitest-prereg-1.4.1-SNAPSHOT-jar-with-dependencies</fileName>
+		<fileName>${project.artifactId}-${project.version}-jar-with-dependencies</fileName>
 	</properties>
 
 	<dependencies>

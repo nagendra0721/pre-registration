@@ -1,4 +1,22 @@
 PiiApiChecks:
+  Prereg_GetBookingsForRegCenter_Resident_Forbidden:
+    endPoint: '/preregistration/v1/applications/bookings/{regCenterId}?appointmentDate=2026-01-01&appointmentToDate=2026-01-02'
+    uniqueIdentifier: TC_prereg_GetBookingsForRegCenter_05
+    description: Validate that a resident cannot list bookings for a registration center
+    role: batch
+    restMethod: get
+    input: '{
+      "regCenterId": "10003",
+      "cookie": "$PREREGOTHERUSERTOKEN$"
+    }'
+    output: '{
+      "errors": [
+        {
+          "errorCode": "KER-401"
+        }
+      ]
+    }'
+
   Prereg_PiiResponseOwnership_GetApplicationInfo_Uuid_Smoke:
     endPoint: '/preregistration/v1/applications/{applicationId}'
     uniqueIdentifier: TC_prereg_PiiResponseOwnership_01

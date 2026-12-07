@@ -392,6 +392,10 @@ public class ApplicationServiceTest {
 		ApplicationEntity applicationEntitie = new ApplicationEntity();
 		applicationEntitie.setApplicationId("1234567890");
 		applicationEntitie.setApplicationStatusCode("Processed");
+		String legacyOwner = "applicant@example.com";
+		applicationEntitie.setCrBy(legacyOwner);
+		applicationEntitie.setUpdBy(legacyOwner);
+		applicationEntitie.setContactInfo(legacyOwner);
 		applicationEntities.add(applicationEntitie);
 		Mockito.when(userDetailsService.getUserLookupIds(Mockito.any(), Mockito.anyBoolean()))
 				.thenReturn(List.of("test-user"));
@@ -399,7 +403,14 @@ public class ApplicationServiceTest {
 				.thenReturn(applicationEntities);
 		MainResponseDTO<ApplicationsListDTO> response = applicationService
 				.getAllApplicationsForUserForBookingType(BookingTypeCodes.NEW_PREREGISTRATION.toString());
-		Assert.assertEquals("1234567890", response.getResponse().getAllApplications().get(0).getApplicationId());
+		ApplicationEntity listed = response.getResponse().getAllApplications().get(0);
+		Assert.assertEquals("1234567890", listed.getApplicationId());
+		Assert.assertNull(listed.getCrBy());
+		Assert.assertNull(listed.getUpdBy());
+		Assert.assertNull(listed.getContactInfo());
+		Assert.assertEquals(legacyOwner, applicationEntitie.getCrBy());
+		Assert.assertEquals(legacyOwner, applicationEntitie.getUpdBy());
+		Assert.assertEquals(legacyOwner, applicationEntitie.getContactInfo());
 	}
 
 	@Test
@@ -881,6 +892,29 @@ public class ApplicationServiceTest {
 		Assert.assertEquals("app-1", listed.getApplicationId());
 		Assert.assertEquals("applicant@example.com", storedEntity.getCrBy());
 		Assert.assertEquals("applicant@example.com", storedEntity.getContactInfo());
+	}
+
+	@Test
+	public void getAllApplicationsForUserReturnsCanonicalOwnershipIds() {
+		String legacyOwner = "applicant@example.com";
+		String canonicalId = UUID.randomUUID().toString();
+		ApplicationEntity storedEntity = new ApplicationEntity();
+		storedEntity.setApplicationId("app-1");
+		storedEntity.setCrBy(legacyOwner);
+		storedEntity.setUpdBy(legacyOwner);
+		storedEntity.setContactInfo(legacyOwner);
+		Mockito.when(userDetailsService.getUserLookupIds(Mockito.any(), Mockito.anyBoolean()))
+				.thenReturn(List.of(canonicalId));
+		Mockito.when(applicationRepository.findByCreatedByIn(Mockito.anyList()))
+				.thenReturn(List.of(storedEntity));
+		Mockito.when(userDetailsService.findExistingUserId(legacyOwner)).thenReturn(canonicalId);
+
+		MainResponseDTO<ApplicationsListDTO> response = applicationService.getAllApplicationsForUser();
+
+		ApplicationEntity listed = response.getResponse().getAllApplications().get(0);
+		Assert.assertEquals(canonicalId, listed.getCrBy());
+		Assert.assertEquals(canonicalId, listed.getUpdBy());
+		Assert.assertEquals(canonicalId, listed.getContactInfo());
 	}
 
 }
