@@ -362,6 +362,31 @@ public class UserDetailsServiceTest {
     }
 
     @Test
+    public void createInternalUserRejectsBlankIdentifier() {
+        assertThrows(IllegalStateException.class,
+                () -> userDetailsService.createInternalUser(" ", "", "somehash"));
+        verifyNoInteractions(cryptoUtil, userDetailsTxHelper);
+    }
+
+    @Test
+    public void createInternalUserRejectsEmptyEncryption() {
+        when(cryptoUtil.encrypt(any(), any())).thenReturn(new byte[0]);
+
+        assertThrows(IllegalStateException.class,
+                () -> userDetailsService.createInternalUser("TestUser", "testuser", "somehash"));
+        verifyNoInteractions(userDetailsTxHelper);
+    }
+
+    @Test
+    public void createInternalUserRejectsEncryptionFailure() {
+        when(cryptoUtil.encrypt(any(), any())).thenThrow(new RuntimeException("kms down"));
+
+        assertThrows(IllegalStateException.class,
+                () -> userDetailsService.createInternalUser("TestUser", "testuser", "somehash"));
+        verifyNoInteractions(userDetailsTxHelper);
+    }
+
+    @Test
     public void encryptFailureOnCreateIsWrappedAsUserLookupException() {
         when(userDetailsRepository.findByIdentifierHash(any())).thenReturn(Optional.empty());
         when(cryptoUtil.encrypt(any(), any())).thenThrow(new RuntimeException("kms down"));

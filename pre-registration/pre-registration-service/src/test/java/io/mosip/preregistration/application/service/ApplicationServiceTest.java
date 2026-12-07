@@ -791,10 +791,11 @@ public class ApplicationServiceTest {
 	}
 
 	@Test
-	public void userValidationAllowsMatchingIndividualTest() {
+	public void getApplicationStatusAllowsMatchingIndividualTest() {
 		ApplicationEntity applicationEntity = new ApplicationEntity();
 		applicationEntity.setApplicationId("app-1");
 		applicationEntity.setCrBy(getCanonicalUserIdString("resident"));
+		applicationEntity.setBookingStatusCode("Booked");
 		AuthUserDetails applicationUser = Mockito.mock(AuthUserDetails.class);
 		Authentication authentication = Mockito.mock(Authentication.class);
 		SecurityContext securityContext = Mockito.mock(SecurityContext.class);
@@ -805,11 +806,13 @@ public class ApplicationServiceTest {
 		List<GrantedAuthority> authorities = new ArrayList<>();
 		authorities.add(new SimpleGrantedAuthority("ROLE_INDIVIDUAL"));
 		Mockito.when(applicationUser.getAuthorities()).thenReturn((Collection) authorities);
-		ReflectionTestUtils.invokeMethod(applicationService, "userValidation", applicationEntity);
+		Mockito.when(applicationRepository.findByApplicationId("app-1")).thenReturn(applicationEntity);
+
+		Assert.assertEquals("Booked", applicationService.getApplicationStatus("app-1").getResponse());
 	}
 
 	@Test(expected = PreIdInvalidForUserIdException.class)
-	public void userValidationRejectsMismatchedIndividualTest() {
+	public void getApplicationStatusRejectsMismatchedIndividualTest() {
 		ApplicationEntity applicationEntity = new ApplicationEntity();
 		applicationEntity.setApplicationId("app-2");
 		applicationEntity.setCrBy(getCanonicalUserIdString("owner"));
@@ -823,7 +826,9 @@ public class ApplicationServiceTest {
 		List<GrantedAuthority> authorities = new ArrayList<>();
 		authorities.add(new SimpleGrantedAuthority("ROLE_INDIVIDUAL"));
 		Mockito.when(applicationUser.getAuthorities()).thenReturn((Collection) authorities);
-		ReflectionTestUtils.invokeMethod(applicationService, "userValidation", applicationEntity);
+		Mockito.when(applicationRepository.findByApplicationId("app-2")).thenReturn(applicationEntity);
+
+		applicationService.getApplicationStatus("app-2");
 	}
 
 	@Test
